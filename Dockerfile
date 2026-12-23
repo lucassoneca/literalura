@@ -13,14 +13,17 @@ COPY pom.xml ./
 RUN mvn -q -B dependency:go-offline
 COPY src ./src
 COPY --from=frontend /frontend/dist ./src/main/resources/static
-RUN mvn -q -B -DskipTests package
+RUN mvn -q -B -DskipTests package \
+    && java -Djarmode=tools -jar target/app.jar extract --destination /pronto
 
 # 3. Imagem final, só com o necessário para rodar
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-RUN adduser -D app
+RUN adduser -D app && chown app /app
 USER app
-COPY --from=backend /app/target/app.jar app.jar
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
+COPY --from=backend /pronto ./
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+# Liga e desliga uma vez para guardar as classes já lidas. A partida fica bem mais rápida.
+RUN java -XX:ArchiveClassesAtExit=app.jsa -Dspring.context.exit=onRefresh -jar app.jar > /dev/null
 EXPOSE 8082
-CMD ["java", "-jar", "app.jar"]
+CMD ["java", "-XX:SharedArchiveFile=app.jsa", "-jar", "app.jar"]
