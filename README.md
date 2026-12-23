@@ -2,6 +2,10 @@
 
 Estante de livros de domínio público. Procura o livro em um catálogo aberto, guarda na estante e mostra quais autores estavam vivos em cada ano.
 
+**[Abrir a estante](https://lucas-literalura.onrender.com)** · [Documentação da API](https://lucas-literalura.onrender.com/api/docs)
+
+A hospedagem é gratuita: a primeira abertura pode levar cerca de 1 minuto. Os dados voltam ao exemplo inicial quando o projeto reinicia.
+
 Nasceu como desafio do curso da Alura, com um menu no terminal. As mesmas consultas agora estão em uma API com telas.
 
 ![Estante de livros](docs/estante.png)
