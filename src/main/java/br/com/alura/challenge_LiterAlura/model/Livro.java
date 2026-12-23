@@ -1,106 +1,62 @@
 package br.com.alura.challenge_LiterAlura.model;
 
-import jakarta.persistence.*;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-import java.util.List;
-import java.util.stream.Collectors;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "livros")
+@Getter
+@NoArgsConstructor
 public class Livro {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(unique = true)
     private String titulo;
 
-    @ManyToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
-    @JoinTable(
-            name = "livro_autor",
-            joinColumns = @JoinColumn(name = "livro_id"),
-            inverseJoinColumns = @JoinColumn(name = "autor_id")
-    )
-    private List<Autores> autores;
-
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "livro_idiomas", joinColumns = @JoinColumn(name = "livro_id"))
-    @Column(name = "idioma", nullable = false)
-    private List<String> idiomas;
+    // Fonte + código identificam o livro: dois livros diferentes podem ter o mesmo título
+    @Enumerated(EnumType.STRING)
+    private Fonte fonte;
+    private String codigo;
 
     private Integer downloads;
 
-    public Livro(){}
-    public Livro(DadosLivro dados){
-        this.titulo = dados.titulo();
-        this.idiomas = dados.idiomas();
-        this.downloads = dados.downloads();
-        if (dados.autores() != null && !dados.autores().isEmpty()) {
-            this.autores = dados.autores().stream()
-                    .map(Autores::new)
-                    .collect(Collectors.toList());
-        }
-    }
+    // muitos livros para muitos autores
+    @ManyToMany
+    @JoinTable(name = "livro_autor",
+            joinColumns = @JoinColumn(name = "livro_id"),
+            inverseJoinColumns = @JoinColumn(name = "autor_id"))
+    private Set<Autor> autores = new LinkedHashSet<>();
 
-    public String getTitulo() {
-        return titulo;
-    }
+    @ElementCollection
+    @CollectionTable(name = "livro_idiomas", joinColumns = @JoinColumn(name = "livro_id"))
+    @Column(name = "idioma")
+    private Set<String> idiomas = new LinkedHashSet<>();
 
-    public void setTitulo(String titulo) {
+    public Livro(String titulo, Fonte fonte, String codigo, Integer downloads,
+                 Set<Autor> autores, Set<String> idiomas) {
         this.titulo = titulo;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public List<Autores> getAutores() {
-        return autores;
-    }
-
-    public void setAutores(List<Autores> autores) {
+        this.fonte = fonte;
+        this.codigo = codigo;
+        this.downloads = downloads;
         this.autores = autores;
-    }
-
-    public List<String> getIdiomas() {
-        return idiomas;
-    }
-
-    public void setIdiomas(List<String> idiomas) {
         this.idiomas = idiomas;
     }
-
-    public Integer getDownloads() {
-        return downloads;
-    }
-
-    public void setDownloads(Integer downloads) {
-        this.downloads = downloads;
-    }
-
-
-    @Override
-    public String toString() {
-        String detalhesAutores = (autores != null && !autores.isEmpty()) ?
-                autores.stream()
-                        .map(Autores::toString) // 1
-                        .collect(Collectors.joining("\n             ")) :
-                "Autor desconhecido";
-
-        return """
-           ----- LIVRO -----
-           Título: %s
-           Autor(es): %s
-           Idioma(s): %s
-           Downloads: %d
-           -----------------
-           """.formatted(titulo, detalhesAutores, idiomas, downloads);
-    }
-
-
 }
